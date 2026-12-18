@@ -1,0 +1,440 @@
+﻿{
+    "name":  "Student Resume Matching",
+    "nodes":  [
+                  {
+                      "parameters":  {
+                                         "httpMethod":  "POST",
+                                         "path":  "student-resume-match",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.webhook",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       0,
+                                       0
+                                   ],
+                      "id":  "a35046ee-8dfd-4aa3-a49a-e282032a694e",
+                      "name":  "Webhook",
+                      "webhookId":  "0dab3a62-7ac1-4fa1-b8e9-3c617dc7fecf"
+                  },
+                  {
+                      "parameters":  {
+                                         "url":  "https://wpnfcbivwiagtkccdhtw.supabase.co/auth/v1/user",
+                                         "sendHeaders":  true,
+                                         "headerParameters":  {
+                                                                  "parameters":  [
+                                                                                     {
+                                                                                         "name":  "apikey",
+                                                                                         "value":  "sb_publishable_I9KhisV9qpewhyAA1eeBzw_FwK6kKhp"
+                                                                                     },
+                                                                                     {
+                                                                                         "name":  "Authorization",
+                                                                                         "value":  "={{ \u0027Bearer \u0027 + $json.body.access_token }}"
+                                                                                     }
+                                                                                 ]
+                                                              },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.5,
+                      "position":  [
+                                       224,
+                                       0
+                                   ],
+                      "id":  "1417a07f-d8d5-4953-ac15-8a1c3a114a37",
+                      "name":  "Verify Student Authentication"
+                  },
+                  {
+                      "parameters":  {
+                                         "url":  "https://wpnfcbivwiagtkccdhtw.supabase.co/rest/v1/student_resumes",
+                                         "sendQuery":  true,
+                                         "queryParameters":  {
+                                                                 "parameters":  [
+                                                                                    {
+                                                                                        "name":  "select",
+                                                                                        "value":  "=id,student_id,file_path,file_name"
+                                                                                    }
+                                                                                ]
+                                                             },
+                                         "sendHeaders":  true,
+                                         "headerParameters":  {
+                                                                  "parameters":  [
+                                                                                     {
+                                                                                         "name":  "apikey",
+                                                                                         "value":  "sb_publishable_I9KhisV9qpewhyAA1eeBzw_FwK6kKhp"
+                                                                                     },
+                                                                                     {
+                                                                                         "name":  "Authorization",
+                                                                                         "value":  "={{ \u0027Bearer \u0027 + $(\u0027Webhook\u0027).first().json.body.access_token }}"
+                                                                                     }
+                                                                                 ]
+                                                              },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.5,
+                      "position":  [
+                                       448,
+                                       0
+                                   ],
+                      "id":  "55b0ae44-1faa-4882-9d29-733fae159c9f",
+                      "name":  "Get Resume Record"
+                  },
+                  {
+                      "parameters":  {
+                                         "url":  "={{ \u0027https://wpnfcbivwiagtkccdhtw.supabase.co/storage/v1/object/authenticated/student-resumes/\u0027 + $json.file_path }}",
+                                         "sendHeaders":  true,
+                                         "headerParameters":  {
+                                                                  "parameters":  [
+                                                                                     {
+                                                                                         "name":  "apikey",
+                                                                                         "value":  "sb_publishable_I9KhisV9qpewhyAA1eeBzw_FwK6kKhp"
+                                                                                     },
+                                                                                     {
+                                                                                         "name":  "Authorization",
+                                                                                         "value":  "=\t{{ \u0027Bearer \u0027 + $(\u0027Webhook\u0027).first().json.body.access_token }}"
+                                                                                     }
+                                                                                 ]
+                                                              },
+                                         "options":  {
+                                                         "response":  {
+                                                                          "response":  {
+                                                                                           "responseFormat":  "file",
+                                                                                           "outputPropertyName":  "resumeFile"
+                                                                                       }
+                                                                      }
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.5,
+                      "position":  [
+                                       672,
+                                       0
+                                   ],
+                      "id":  "fe5b9c8c-1aa8-4101-ac66-f902cb89cd71",
+                      "name":  "Download Student Resume"
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "pdf",
+                                         "binaryPropertyName":  "resumeFile",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.extractFromFile",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       976,
+                                       0
+                                   ],
+                      "id":  "fcb4219c-9526-4f8a-bcb9-6bc5fa6d017d",
+                      "name":  "Extract from File"
+                  },
+                  {
+                      "parameters":  {
+                                         "mode":  "runOnceForEachItem",
+                                         "jsCode":  "\nconst resumeText = String($json.text || \u0027\u0027).toLowerCase();\n\nconst skillDictionary = [\n  \u0027python\u0027, \u0027java\u0027, \u0027sql\u0027, \u0027javascript\u0027, \u0027typescript\u0027,\n  \u0027html\u0027, \u0027css\u0027, \u0027react\u0027, \u0027vite\u0027, \u0027tailwind css\u0027,\n  \u0027node.js\u0027, \u0027fastapi\u0027, \u0027streamlit\u0027, \u0027rest api\u0027,\n  \u0027mysql\u0027, \u0027sqlite\u0027, \u0027postgresql\u0027, \u0027mongodb\u0027,\n  \u0027machine learning\u0027, \u0027deep learning\u0027,\n  \u0027supervised learning\u0027, \u0027unsupervised learning\u0027,\n  \u0027scikit-learn\u0027, \u0027tensorflow\u0027, \u0027keras\u0027,\n  \u0027cnn\u0027, \u0027transfer learning\u0027, \u0027opencv\u0027, \u0027yolov8\u0027,\n  \u0027deepface\u0027, \u0027nlp\u0027, \u0027llm\u0027, \u0027prompt engineering\u0027,\n  \u0027pandas\u0027, \u0027numpy\u0027, \u0027data preprocessing\u0027,\n  \u0027data visualization\u0027, \u0027data analysis\u0027,\n  \u0027data structures\u0027, \u0027algorithms\u0027, \u0027dsa\u0027,\n  \u0027oops\u0027, \u0027object oriented programming\u0027,\n  \u0027dbms\u0027, \u0027operating systems\u0027,\n  \u0027docker\u0027, \u0027git\u0027, \u0027github\u0027, \u0027postman\u0027,\n  \u0027jupyter notebook\u0027, \u0027google colab\u0027,\n  \u0027chart.js\u0027, \u0027aws\u0027, \u0027azure\u0027\n];\n\nconst skills = skillDictionary.filter(skill =\u003e {\n  const escaped = skill.replace(/[.*+?^${}()|[\\]\\\\]/g, \u0027\\\\$\u0026\u0027);\n  const pattern = new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, \u0027i\u0027);\n  return pattern.test(resumeText);\n});\n\nreturn {\n  json: {\n    ...$json,\n    extractedSkills: [...new Set(skills)]\n  }\n};\n"
+                                     },
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1200,
+                                       0
+                                   ],
+                      "id":  "5614dcf9-32b6-4b6d-b6eb-7b93fc93bf24",
+                      "name":  "Extract Resume Skills"
+                  },
+                  {
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "https://wpnfcbivwiagtkccdhtw.supabase.co/rest/v1/student_resume_skills",
+                                         "sendHeaders":  true,
+                                         "headerParameters":  {
+                                                                  "parameters":  [
+                                                                                     {
+                                                                                         "name":  "apikey",
+                                                                                         "value":  "sb_publishable_I9KhisV9qpewhyAA1eeBzw_FwK6kKhp"
+                                                                                     },
+                                                                                     {
+                                                                                         "name":  "Authorization",
+                                                                                         "value":  "={{ \u0027Bearer \u0027 + $(\u0027Webhook\u0027).first().json.body.access_token }}"
+                                                                                     },
+                                                                                     {
+                                                                                         "name":  "Content-Type",
+                                                                                         "value":  "application/json"
+                                                                                     },
+                                                                                     {
+                                                                                         "name":  "Prefer",
+                                                                                         "value":  "resolution=merge-duplicates,return=representation"
+                                                                                     }
+                                                                                 ]
+                                                              },
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "={\n  \"student_id\": \"{{ $(\u0027Verify Student Authentication\u0027).first().json.id }}\",\n  \"resume_id\": \"{{ $(\u0027Get Resume Record\u0027).first().json.id }}\",\n  \"skills\": {{ JSON.stringify($(\u0027Extract Resume Skills\u0027).first().json.extractedSkills) }},\n  \"updated_at\": \"{{ $now.toISO() }}\"\n}",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.5,
+                      "position":  [
+                                       1424,
+                                       0
+                                   ],
+                      "id":  "9f9e96a7-07b4-444f-bf8b-b46cefa551e6",
+                      "name":  "Save Student Resume Skills"
+                  },
+                  {
+                      "parameters":  {
+                                         "url":  "https://wpnfcbivwiagtkccdhtw.supabase.co/rest/v1/jobs",
+                                         "sendQuery":  true,
+                                         "queryParameters":  {
+                                                                 "parameters":  [
+                                                                                    {
+                                                                                        "name":  "select",
+                                                                                        "value":  "id,title,company,location,job_type,experience_years,skills,salary,job_url,posted_date"
+                                                                                    },
+                                                                                    {
+                                                                                        "name":  "order",
+                                                                                        "value":  "posted_date.desc"
+                                                                                    },
+                                                                                    {
+                                                                                        "name":  "limit",
+                                                                                        "value":  "100"
+                                                                                    }
+                                                                                ]
+                                                             },
+                                         "sendHeaders":  true,
+                                         "headerParameters":  {
+                                                                  "parameters":  [
+                                                                                     {
+                                                                                         "name":  "apikey",
+                                                                                         "value":  "sb_publishable_I9KhisV9qpewhyAA1eeBzw_FwK6kKhp"
+                                                                                     },
+                                                                                     {
+                                                                                         "name":  "Authorization",
+                                                                                         "value":  "={{ \u0027Bearer \u0027 + $(\u0027Webhook\u0027).first().json.body.access_token }}"
+                                                                                     }
+                                                                                 ]
+                                                              },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.5,
+                      "position":  [
+                                       1648,
+                                       0
+                                   ],
+                      "id":  "a3aa7e39-ac98-4627-8cb4-b9a8370efb6a",
+                      "name":  "Fetch Available Jobs"
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "\n// Get all jobs from Fetch Available Jobs\nconst jobs = $input.all();\n\n// Get extracted skills from the student\u0027s resume\nconst resumeSkills = $(\u0027Extract Resume Skills\u0027).first().json.extractedSkills || [];\n\n// Normalize skill names for comparison\nfunction normalize(skill) {\n  const aliases = {\n    \u0027react.js\u0027: \u0027react\u0027,\n    \u0027scikit learn\u0027: \u0027scikit-learn\u0027,\n    \u0027sklearn\u0027: \u0027scikit-learn\u0027,\n    \u0027cnn\u0027: \u0027cnn\u0027,\n    \u0027convolutional neural networks\u0027: \u0027cnn\u0027,\n    \u0027rest apis\u0027: \u0027rest api\u0027,\n    \u0027restful api\u0027: \u0027rest api\u0027,\n    \u0027natural language processing\u0027: \u0027nlp\u0027,\n    \u0027large language models\u0027: \u0027llm\u0027,\n    \u0027data structures and algorithms\u0027: \u0027data structures\u0027,\n    \u0027dsa\u0027: \u0027data structures\u0027\n  };\n\n  const cleaned = String(skill || \u0027\u0027)\n    .toLowerCase()\n    .trim()\n    .replace(/\\s+/g, \u0027 \u0027)\n    .replace(/[.;]/g, \u0027\u0027);\n\n  return aliases[cleaned] || cleaned;\n}\n\n// Prepare resume skill set\nconst studentSkills = new Set(\n  resumeSkills.map(normalize)\n);\n\n// Calculate match score for every job\nconst results = jobs.map(item =\u003e {\n  const job = item.json;\n\n  // Convert job skills into an array\n  const requiredSkills = String(job.skills || \u0027\u0027)\n    .split(\u0027,\u0027)\n    .map(skill =\u003e skill.trim())\n    .filter(Boolean);\n\n  // Remove duplicate required skills\n  const uniqueRequiredSkills = [\n    ...new Set(requiredSkills.map(normalize))\n  ];\n\n  // Jobs without skill information cannot be scored fairly\n  if (uniqueRequiredSkills.length === 0) {\n    return {\n      json: {\n        ...job,\n        match_score: null,\n        matching_skills: [],\n        missing_skills: [],\n        match_reason: \u0027Job skills not specified. Manual review required.\u0027,\n        match_status: \u0027Needs Review\u0027\n      }\n    };\n  }\n\n  // Identify matching skills\n  const matchingSkills = uniqueRequiredSkills.filter(\n    skill =\u003e studentSkills.has(skill)\n  );\n\n  // Identify missing skills\n  const missingSkills = uniqueRequiredSkills.filter(\n    skill =\u003e !studentSkills.has(skill)\n  );\n\n  // Calculate percentage based on listed job skills\n  const score = Number(\n    ((matchingSkills.length / uniqueRequiredSkills.length) * 100)\n      .toFixed(2)\n  );\n\n  // Categorize the match\n  let matchStatus;\n\n  if (score \u003e= 70) {\n    matchStatus = \u0027Strong Match\u0027;\n  } else if (score \u003e= 40) {\n    matchStatus = \u0027Moderate Match\u0027;\n  } else {\n    matchStatus = \u0027Low Match\u0027;\n  }\n\n  return {\n    json: {\n      ...job,\n      match_score: score,\n      matching_skills: matchingSkills,\n      missing_skills: missingSkills,\n      match_reason:\n        `${matchingSkills.length} of ${uniqueRequiredSkills.length} listed job skills matched the resume.`,\n      match_status: matchStatus\n    }\n  };\n});\n\n// Sort scored jobs first, highest match first\nresults.sort((a, b) =\u003e {\n  const scoreA = a.json.match_score ?? -1;\n  const scoreB = b.json.match_score ?? -1;\n  return scoreB - scoreA;\n});\n\nreturn results;\n"
+                                     },
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1872,
+                                       0
+                                   ],
+                      "id":  "300bff80-8af5-4ddd-9a82-ebb425dd5d9e",
+                      "name":  "Calculate Job Match Scores"
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "\nconst jobs = $input.all();\n\nconst studentId = $(\u0027Verify Student Authentication\u0027).first().json.id;\n\nreturn jobs\n  .filter(item =\u003e item.json.match_score !== null)\n  .map(item =\u003e {\n    const job = item.json;\n\n    return {\n      json: {\n        student_id: studentId,\n        job_id: Number(job.id),\n        match_score: job.match_score,\n        matching_skills: job.matching_skills || [],\n        missing_skills: job.missing_skills || [],\n        match_reason: job.match_reason || \u0027\u0027,\n        review_status: \u0027Pending Review\u0027\n      }\n    };\n  });\n"
+                                     },
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       2096,
+                                       0
+                                   ],
+                      "id":  "8962ae5c-c28a-4935-9f33-8d5663c6d514",
+                      "name":  "Prepare Job Match Records"
+                  },
+                  {
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "https://wpnfcbivwiagtkccdhtw.supabase.co/rest/v1/job_matches?on_conflict=student_id,job_id",
+                                         "sendHeaders":  true,
+                                         "headerParameters":  {
+                                                                  "parameters":  [
+                                                                                     {
+                                                                                         "name":  "apikey",
+                                                                                         "value":  "sb_publishable_I9KhisV9qpewhyAA1eeBzw_FwK6kKhp"
+                                                                                     },
+                                                                                     {
+                                                                                         "name":  "Authorization",
+                                                                                         "value":  "={{ \u0027Bearer \u0027 + $(\u0027Webhook\u0027).first().json.body.access_token }}"
+                                                                                     },
+                                                                                     {
+                                                                                         "name":  "Content-Type",
+                                                                                         "value":  "application/json"
+                                                                                     },
+                                                                                     {
+                                                                                         "name":  "Prefer",
+                                                                                         "value":  "resolution=merge-duplicates,return=representation"
+                                                                                     }
+                                                                                 ]
+                                                              },
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "={{ $json }}",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.5,
+                      "position":  [
+                                       2320,
+                                       0
+                                   ],
+                      "id":  "c0ed5a08-a60e-4314-be26-8c530f5c1bc5",
+                      "name":  "Save Job Matches"
+                  }
+              ],
+    "pinData":  {
+
+                },
+    "connections":  {
+                        "Webhook":  {
+                                        "main":  [
+                                                     [
+                                                         {
+                                                             "node":  "Verify Student Authentication",
+                                                             "type":  "main",
+                                                             "index":  0
+                                                         }
+                                                     ]
+                                                 ]
+                                    },
+                        "Verify Student Authentication":  {
+                                                              "main":  [
+                                                                           [
+                                                                               {
+                                                                                   "node":  "Get Resume Record",
+                                                                                   "type":  "main",
+                                                                                   "index":  0
+                                                                               }
+                                                                           ]
+                                                                       ]
+                                                          },
+                        "Get Resume Record":  {
+                                                  "main":  [
+                                                               [
+                                                                   {
+                                                                       "node":  "Download Student Resume",
+                                                                       "type":  "main",
+                                                                       "index":  0
+                                                                   }
+                                                               ]
+                                                           ]
+                                              },
+                        "Download Student Resume":  {
+                                                        "main":  [
+                                                                     [
+                                                                         {
+                                                                             "node":  "Extract from File",
+                                                                             "type":  "main",
+                                                                             "index":  0
+                                                                         }
+                                                                     ]
+                                                                 ]
+                                                    },
+                        "Extract from File":  {
+                                                  "main":  [
+                                                               [
+                                                                   {
+                                                                       "node":  "Extract Resume Skills",
+                                                                       "type":  "main",
+                                                                       "index":  0
+                                                                   }
+                                                               ]
+                                                           ]
+                                              },
+                        "Extract Resume Skills":  {
+                                                      "main":  [
+                                                                   [
+                                                                       {
+                                                                           "node":  "Save Student Resume Skills",
+                                                                           "type":  "main",
+                                                                           "index":  0
+                                                                       }
+                                                                   ]
+                                                               ]
+                                                  },
+                        "Save Student Resume Skills":  {
+                                                           "main":  [
+                                                                        [
+                                                                            {
+                                                                                "node":  "Fetch Available Jobs",
+                                                                                "type":  "main",
+                                                                                "index":  0
+                                                                            }
+                                                                        ]
+                                                                    ]
+                                                       },
+                        "Fetch Available Jobs":  {
+                                                     "main":  [
+                                                                  [
+                                                                      {
+                                                                          "node":  "Calculate Job Match Scores",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      }
+                                                                  ]
+                                                              ]
+                                                 },
+                        "Calculate Job Match Scores":  {
+                                                           "main":  [
+                                                                        [
+                                                                            {
+                                                                                "node":  "Prepare Job Match Records",
+                                                                                "type":  "main",
+                                                                                "index":  0
+                                                                            }
+                                                                        ]
+                                                                    ]
+                                                       },
+                        "Prepare Job Match Records":  {
+                                                          "main":  [
+                                                                       [
+                                                                           {
+                                                                               "node":  "Save Job Matches",
+                                                                               "type":  "main",
+                                                                               "index":  0
+                                                                           }
+                                                                       ]
+                                                                   ]
+                                                      }
+                    },
+    "active":  false,
+    "settings":  {
+                     "executionOrder":  "v1",
+                     "binaryMode":  "separate"
+                 },
+    "versionId":  "f2f83033-0208-424f-903a-89fac2ae99f3",
+    "meta":  {
+                 "instanceId":  "2da8412737f2a43db3c4ece7655254b79e6448e7597289a695c5399649ed141e"
+             },
+    "nodeGroups":  [
+
+                   ],
+    "id":  "q7W9smv9ol4NJkB1",
+    "tags":  [
+
+             ]
+}

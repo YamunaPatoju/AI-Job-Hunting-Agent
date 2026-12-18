@@ -1,0 +1,1130 @@
+﻿{
+    "name":  "AI Job Hunting Agent â€“ 2027",
+    "nodes":  [
+                  {
+                      "parameters":  {
+                                         "rule":  {
+                                                      "interval":  [
+                                                                       {
+                                                                           "triggerAtHour":  9
+                                                                       }
+                                                                   ]
+                                                  }
+                                     },
+                      "type":  "n8n-nodes-base.scheduleTrigger",
+                      "typeVersion":  1.4,
+                      "position":  [
+                                       -192,
+                                       -32
+                                   ],
+                      "id":  "241cca8d-a1c0-46c1-a97d-7e00896ae9ae",
+                      "name":  "Schedule Trigger"
+                  },
+                  {
+                      "parameters":  {
+                                         "fieldToSplitOut":  "results",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.splitOut",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       464,
+                                       0
+                                   ],
+                      "id":  "1588a7f3-e704-4fca-8a7c-53dd1a3d239c",
+                      "name":  "Split Out"
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "\nreturn $input.all().map(item =\u003e {\n  const job = item.json;\n\n  const title = String(job.title || \"\").toLowerCase();\n  const skills = String(job.skills || \"\").toLowerCase();\n\n  // Read experience from all supported input fields\n  const experience = String(\n    job.experienceYears ||\n    job.experience ||\n    job.experience_required ||\n    \"\"\n  ).toLowerCase().trim();\n\n  let category = \"Other\";\n\n  // 1. Exclude unrelated domains\n  const excludedTitle =\n    /mechanical|thermal|harness|cad\\b|autocad|catia|solidworks|civil engineering|electrical engineering|electronics engineering|mba|ux design|ui design|graphic design|marketing|sales|recruitment|human resources|\\bhr\\b|seo|content writer|business development|revops|finance|accounting|operations intern/.test(title);\n\n  const isInternship = /\\bintern(ship)?\\b|\\btrainee\\b/.test(title);\n\n  // 2. Cybersecurity\n  if (excludedTitle) {\n    category = \"Other\";\n  }\n\n  else if (\n    /cybersecurity|cyber security|soc analyst|security analyst|penetration tester|network security|security engineer/.test(title)\n  ) {\n    category = \"Cybersecurity\";\n  }\n\n  // 3. AI and Machine Learning\n  else if (\n    /machine learning|ai engineer|artificial intelligence|data scientist|ml engineer|deep learning/.test(title) ||\n    (\n      /\\bai\\b|\\bml\\b/.test(title) \u0026\u0026\n      /python|machine learning|deep learning|tensorflow|pytorch|scikit-learn|nlp/.test(skills)\n    )\n  ) {\n    category = \"AI/ML\";\n  }\n\n  // 4. Software Testing\n  else if (\n    /qa analyst|quality assurance|software tester|test engineer|sdet|product test|automation tester|test developer|software testing/.test(title)\n  ) {\n    category = \"Software Testing\";\n  }\n\n  // 5. Python Development\n  else if (\n    /python developer|python engineer|django developer|flask developer/.test(title)\n  ) {\n    category = \"Python Development\";\n  }\n\n  // 6. Data Engineering\n  else if (\n    /data engineer|data engineering|etl developer|big data engineer/.test(title)\n  ) {\n    category = \"Data Engineering\";\n  }\n\n  // 7. General Software Development\n  else if (\n    /software developer|software engineer|backend developer|backend engineer|frontend developer|full stack|web developer|application developer/.test(title)\n  ) {\n    category = isInternship ? \"Technical Internship\" : \"Software Development\";\n  }\n\n  // 8. Other technical internships\n  else if (\n    isInternship \u0026\u0026\n    /software|developer|programming|python|java|javascript|react|sql|machine learning|artificial intelligence|cybersecurity|cyber security|software testing|qa|data science|data engineering|cloud computing|tensorflow|pytorch|computer science|information technology|it intern/.test(title + \" \" + skills)\n  ) {\n    category = \"Technical Internship\";\n  }\n\n  // 9. Generic internships with technical skills\n  else if (\n    isInternship \u0026\u0026\n    /programming|python|java|javascript|react|sql|machine learning|software development|software testing|selenium|cybersecurity|cyber security|artificial intelligence|data science|data engineering|cloud computing|tensorflow|pytorch|c\\+\\+|\\.net/.test(skills)\n  ) {\n    category = \"Technical Internship\";\n  }\n\n  // 10. Fresher eligibility detection\n  let experienceLevel = \"Not Specified\";\n  let fresherEligible = \"Needs Review\";\n  let experienceRequired = experience || \"Not Specified\";\n\n  const numbers = experience.match(/\\d+(?:\\.\\d+)?/g);\n  const minYears = numbers ? Number(numbers[0]) : null;\n  const maxYears = numbers ? Number(numbers[numbers.length - 1]) : null;\n\n  if (numbers \u0026\u0026 minYears !== null) {\n    if (minYears \u003e= 3) {\n      experienceLevel = \"Experienced\";\n      fresherEligible = \"No\";\n    }\n\n    else if (\n      minYears \u003c= 2 \u0026\u0026\n      maxYears !== null \u0026\u0026\n      maxYears \u003c= 2\n    ) {\n      experienceLevel = \"Fresher\";\n      fresherEligible = \"Yes\";\n    }\n\n    else {\n      experienceLevel = \"Needs Review\";\n      fresherEligible = \"Needs Review\";\n    }\n  }\n\n  else if (/fresher|entry.level|new grad|graduate|0\\s*years?/.test(experience)) {\n    experienceLevel = \"Fresher\";\n    fresherEligible = \"Yes\";\n  }\n\n  else if (!experience \u0026\u0026 isInternship) {\n    experienceLevel = \"Fresher\";\n    fresherEligible = \"Likely\";\n  }\n\n  // 11. Preserve all existing job information\n  return {\n    json: {\n      ...job,\n      jobCategory: category,\n      experienceLevel,\n      fresherEligible,\n      experienceRequired\n    }\n  };\n});\n"
+                                     },
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       896,
+                                       0
+                                   ],
+                      "id":  "985946b5-6870-422b-b441-95d75dbf7255",
+                      "name":  "Job Category node"
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "\nconst today = new Date();\n\nreturn $input.all().map(item =\u003e {\n  const job = item.json;\n\n  const postedDate = new Date(job.posted);\n  const ageDays = Math.floor(\n    (today - postedDate) / (1000 * 60 * 60 * 24)\n  );\n\n  let freshnessStatus = \"Date unavailable\";\n\n  if (!isNaN(postedDate.getTime())) {\n    if (ageDays \u003c= 7) {\n      freshnessStatus = \"Fresh\";\n    } else if (ageDays \u003c= 30) {\n      freshnessStatus = \"Check availability\";\n    } else if (ageDays \u003c= 60) {\n      freshnessStatus = \"Older listing - verify availability\";\n    } else {\n      freshnessStatus = \"Possibly stale\";\n    }\n  }\n\n  return {\n    json: {\n      ...job,\n      ageDays: isNaN(postedDate.getTime()) ? null : ageDays,\n      freshnessStatus\n    }\n  };\n});\n"
+                                     },
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1120,
+                                       0
+                                   ],
+                      "id":  "01ab296c-5336-4aa3-af6f-dac523f6513a",
+                      "name":  "freshness Code node"
+                  },
+                  {
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict",
+                                                                            "version":  4
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "6aa4d584-6006-4802-932e-7c2cbd6ff6a8",
+                                                                                   "leftValue":  "={{ $json.eligibilityStatus }}",
+                                                                                   "rightValue":  "Not Eligible",
+                                                                                   "operator":  {
+                                                                                                    "type":  "string",
+                                                                                                    "operation":  "notEquals"
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.filter",
+                      "typeVersion":  2.4,
+                      "position":  [
+                                       1344,
+                                       0
+                                   ],
+                      "id":  "9fc754b7-3b9f-4579-9557-bf9ba85169c0",
+                      "name":  "eligibilityStatus"
+                  },
+                  {
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict",
+                                                                            "version":  4
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "079f67fc-c643-4796-8827-e780914784af",
+                                                                                   "leftValue":  "={{ $json.ageDays }}",
+                                                                                   "rightValue":  60,
+                                                                                   "operator":  {
+                                                                                                    "type":  "number",
+                                                                                                    "operation":  "lte"
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.filter",
+                      "typeVersion":  2.4,
+                      "position":  [
+                                       1568,
+                                       0
+                                   ],
+                      "id":  "9e019e6c-df38-4bd3-b676-09af43063bda",
+                      "name":  "freshness filter"
+                  },
+                  {
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "https://mcp.youth4work.com/api/v1/public/tools/search_jobs",
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "{\n  \"query\": \"security\",\n  \"page\": 1\n}",
+                                         "options":  {
+                                                         "pagination":  {
+                                                                            "pagination":  {
+                                                                                               "parameters":  {
+                                                                                                                  "parameters":  [
+                                                                                                                                     {
+                                                                                                                                         "type":  "body",
+                                                                                                                                         "name":  "page",
+                                                                                                                                         "value":  "={{ $pageCount + 1 }}"
+                                                                                                                                     }
+                                                                                                                                 ]
+                                                                                                              },
+                                                                                               "paginationCompleteWhen":  "other",
+                                                                                               "completeExpression":  "={{ $response.body.hasMore === false }}",
+                                                                                               "limitPagesFetched":  true,
+                                                                                               "maxRequests":  3,
+                                                                                               "requestInterval":  1000
+                                                                                           }
+                                                                        }
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.5,
+                      "position":  [
+                                       -496,
+                                       416
+                                   ],
+                      "id":  "ff179ca2-929b-4826-9f43-e007ee338ecf",
+                      "name":  "Cybersecurity search working"
+                  },
+                  {
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "https://mcp.youth4work.com/api/v1/public/tools/search_jobs",
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "{\n  \"query\": \"python\",\n  \"page\": 1\n}",
+                                         "options":  {
+                                                         "pagination":  {
+                                                                            "pagination":  {
+                                                                                               "parameters":  {
+                                                                                                                  "parameters":  [
+                                                                                                                                     {
+                                                                                                                                         "type":  "body",
+                                                                                                                                         "name":  "page",
+                                                                                                                                         "value":  "={{ $pageCount + 1 }}"
+                                                                                                                                     }
+                                                                                                                                 ]
+                                                                                                              },
+                                                                                               "paginationCompleteWhen":  "other",
+                                                                                               "completeExpression":  "={{ $response.body.hasMore === false }}",
+                                                                                               "limitPagesFetched":  true,
+                                                                                               "maxRequests":  3,
+                                                                                               "requestInterval":  1000
+                                                                                           }
+                                                                        }
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.5,
+                      "position":  [
+                                       224,
+                                       0
+                                   ],
+                      "id":  "3eaead64-21f5-400b-8bee-0b87e62b6fe7",
+                      "name":  "Python developer search working"
+                  },
+                  {
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "https://mcp.youth4work.com/api/v1/public/tools/search_jobs",
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "{\n  \"query\": \"software testing\",\n  \"page\": 1\n}",
+                                         "options":  {
+                                                         "pagination":  {
+                                                                            "pagination":  {
+                                                                                               "parameters":  {
+                                                                                                                  "parameters":  [
+                                                                                                                                     {
+                                                                                                                                         "type":  "body",
+                                                                                                                                         "name":  "page",
+                                                                                                                                         "value":  "={{ $pageCount + 1 }}"
+                                                                                                                                     }
+                                                                                                                                 ]
+                                                                                                              },
+                                                                                               "paginationCompleteWhen":  "other",
+                                                                                               "completeExpression":  "={{ $response.body.hasMore === false }}",
+                                                                                               "limitPagesFetched":  true,
+                                                                                               "maxRequests":  3,
+                                                                                               "requestInterval":  1000
+                                                                                           }
+                                                                        }
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.5,
+                      "position":  [
+                                       -160,
+                                       560
+                                   ],
+                      "id":  "5441d22c-ef12-44ad-b29d-e2e474e06d21",
+                      "name":  "software testing search working"
+                  },
+                  {
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "https://mcp.youth4work.com/api/v1/public/tools/search_jobs",
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "{\n  \"query\": \"machine learning\",\n  \"page\": 1\n}",
+                                         "options":  {
+                                                         "pagination":  {
+                                                                            "pagination":  {
+                                                                                               "parameters":  {
+                                                                                                                  "parameters":  [
+                                                                                                                                     {
+                                                                                                                                         "type":  "body",
+                                                                                                                                         "name":  "page",
+                                                                                                                                         "value":  "={{ $pageCount + 1 }}"
+                                                                                                                                     }
+                                                                                                                                 ]
+                                                                                                              },
+                                                                                               "paginationCompleteWhen":  "other",
+                                                                                               "completeExpression":  "={{ $response.body.hasMore === false }}",
+                                                                                               "limitPagesFetched":  true,
+                                                                                               "maxRequests":  3,
+                                                                                               "requestInterval":  1000
+                                                                                           }
+                                                                        }
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.5,
+                      "position":  [
+                                       176,
+                                       640
+                                   ],
+                      "id":  "378c22fe-1b8e-4f7f-832d-7adf73b1f8a9",
+                      "name":  "AI/ML search working"
+                  },
+                  {
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "https://mcp.youth4work.com/api/v1/public/tools/search_jobs",
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "{\n  \"query\": \"internship\",\n  \"type\": \"internship\",\n  \"page\": 1\n}",
+                                         "options":  {
+                                                         "pagination":  {
+                                                                            "pagination":  {
+                                                                                               "parameters":  {
+                                                                                                                  "parameters":  [
+                                                                                                                                     {
+                                                                                                                                         "type":  "body",
+                                                                                                                                         "name":  "page",
+                                                                                                                                         "value":  "={{ $pageCount + 1 }}"
+                                                                                                                                     }
+                                                                                                                                 ]
+                                                                                                              },
+                                                                                               "paginationCompleteWhen":  "other",
+                                                                                               "completeExpression":  "={{ $response.body.hasMore === false }}",
+                                                                                               "limitPagesFetched":  true,
+                                                                                               "maxRequests":  3,
+                                                                                               "requestInterval":  1000
+                                                                                           }
+                                                                        }
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.5,
+                      "position":  [
+                                       272,
+                                       864
+                                   ],
+                      "id":  "08a50d5b-5dd8-414d-8c48-3e226bd6520b",
+                      "name":  "Add internship search"
+                  },
+                  {
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "https://mcp.youth4work.com/api/v1/public/tools/search_jobs",
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "{\n  \"query\": \"software developer\",\n  \"page\": 1\n}",
+                                         "options":  {
+                                                         "pagination":  {
+                                                                            "pagination":  {
+                                                                                               "parameters":  {
+                                                                                                                  "parameters":  [
+                                                                                                                                     {
+                                                                                                                                         "type":  "body",
+                                                                                                                                         "name":  "page",
+                                                                                                                                         "value":  "={{ $pageCount + 1 }}"
+                                                                                                                                     }
+                                                                                                                                 ]
+                                                                                                              },
+                                                                                               "paginationCompleteWhen":  "other",
+                                                                                               "completeExpression":  "={{ $response.body.hasMore === false }}",
+                                                                                               "limitPagesFetched":  true,
+                                                                                               "maxRequests":  3,
+                                                                                               "requestInterval":  1000
+                                                                                           }
+                                                                        }
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.5,
+                      "position":  [
+                                       608,
+                                       832
+                                   ],
+                      "id":  "61eb03a9-101d-4673-b631-07643faee4db",
+                      "name":  "Software Development search"
+                  },
+                  {
+                      "parameters":  {
+
+                                     },
+                      "type":  "n8n-nodes-base.merge",
+                      "typeVersion":  3.2,
+                      "position":  [
+                                       -144,
+                                       304
+                                   ],
+                      "id":  "c7ad248a-7cfb-400e-b6e0-b4998ccec801",
+                      "name":  "Merge"
+                  },
+                  {
+                      "parameters":  {
+
+                                     },
+                      "type":  "n8n-nodes-base.merge",
+                      "typeVersion":  3.2,
+                      "position":  [
+                                       128,
+                                       480
+                                   ],
+                      "id":  "e08a81d5-89ac-40e2-b777-28cf1b9ab4f7",
+                      "name":  "Merge1"
+                  },
+                  {
+                      "parameters":  {
+
+                                     },
+                      "type":  "n8n-nodes-base.merge",
+                      "typeVersion":  3.2,
+                      "position":  [
+                                       336,
+                                       464
+                                   ],
+                      "id":  "fad8d6f0-72fe-4349-a027-dd94c1642420",
+                      "name":  "Merge2"
+                  },
+                  {
+                      "parameters":  {
+
+                                     },
+                      "type":  "n8n-nodes-base.merge",
+                      "typeVersion":  3.2,
+                      "position":  [
+                                       496,
+                                       640
+                                   ],
+                      "id":  "fe23df14-e1eb-4737-8b0f-85de10f3c301",
+                      "name":  "Merge3"
+                  },
+                  {
+                      "parameters":  {
+
+                                     },
+                      "type":  "n8n-nodes-base.merge",
+                      "typeVersion":  3.2,
+                      "position":  [
+                                       800,
+                                       608
+                                   ],
+                      "id":  "a4f94549-370c-44b8-9bc6-72eb2fd5afa6",
+                      "name":  "Merge4"
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "\nconst jobs = $input.all();\n\nreturn jobs.map(item =\u003e {\n  const job = item.json;\n\n  const title = (job.title || \"\").toLowerCase();\n  const type = (job.type || \"\").toLowerCase();\n  const experience = (job.experienceYears || \"\").trim();\n\n  const seniorKeywords = [\n    \"senior\", \"sr.\", \"lead\", \"principal\",\n    \"manager\", \"director\", \"architect\"\n  ];\n\n  let status = \"Review\";\n  let reason = \"Experience not specified\";\n\n  if (seniorKeywords.some(word =\u003e title.includes(word))) {\n    status = \"Not Eligible\";\n    reason = \"Senior-level position\";\n  }\n  else if (type.includes(\"internship\")) {\n    status = \"Likely Eligible\";\n    reason = \"Internship opportunity - verify criteria\";\n  }\n  else if (experience) {\n    const numbers = experience.match(/\\d+/g);\n\n    if (numbers) {\n      const minimum = Number(numbers[0]);\n      const maximum = Number(numbers[numbers.length - 1]);\n\n      if (maximum \u003c= 1) {\n        status = \"Likely Eligible\";\n        reason = \"Entry-level experience range\";\n      } else if (minimum \u003e 1) {\n        status = \"Not Eligible\";\n        reason = \"Requires more than one year\";\n      } else {\n        status = \"Review\";\n        reason = \"Experience range includes more than one year\";\n      }\n    }\n  }\n\n  return {\n    json: {\n      ...job,\n      eligibilityStatus: status,\n      eligibilityReason: reason\n    }\n  };\n});\n"
+                                     },
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       672,
+                                       0
+                                   ],
+                      "id":  "6bc11d53-7b1e-462f-8adb-de93770aae2f",
+                      "name":  "Fresher Eligibility"
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const seen = new Set();\n\nreturn $input.all().filter(item =\u003e {\n  const id = item.json.id;\n\n  if (id == null) return true;\n  if (seen.has(id)) return false;\n\n  seen.add(id);\n  return true;\n});"
+                                     },
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       -32,
+                                       464
+                                   ],
+                      "id":  "79aaa268-300b-4c74-8775-2a76f6597525",
+                      "name":  "Remove Duplicate Jobs"
+                  },
+                  {
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict",
+                                                                            "version":  4
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "3dd05d4a-0365-419c-a770-c48bac0f1c0f",
+                                                                                   "leftValue":  "={{ $json.jobCategory }}",
+                                                                                   "rightValue":  "Other",
+                                                                                   "operator":  {
+                                                                                                    "type":  "string",
+                                                                                                    "operation":  "notEquals"
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.filter",
+                      "typeVersion":  2.4,
+                      "position":  [
+                                       1792,
+                                       0
+                                   ],
+                      "id":  "740ca8be-5a9b-4007-a1a1-055916b0856d",
+                      "name":  "Non-Technical Filter"
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "\nconst mySkills = [\n  \"python\",\n  \"sql\",\n  \"machine learning\",\n  \"deep learning\",\n  \"nlp\",\n  \"tensorflow\",\n  \"keras\",\n  \"scikit-learn\",\n  \"pandas\",\n  \"numpy\",\n  \"react\",\n  \"typescript\",\n  \"javascript\",\n  \"firebase\",\n  \"rest api\",\n  \"streamlit\",\n  \"software development\",\n  \"data analysis\",\n  \"git\",\n  \"cybersecurity\",\n  \"software testing\",\n  \"linux\",\n  \"networking\"\n];\n\nreturn $input.all().map(item =\u003e {\n  const job = item.json;\n\n  const title = String(job.title || \"\").toLowerCase();\n  const skills = String(job.skills || \"\").toLowerCase();\n\n  const matchingSkills = mySkills.filter(skill =\u003e\n    skills.includes(skill) || title.includes(skill)\n  );\n\n  const jobSkillList = skills\n    .split(\",\")\n    .map(skill =\u003e skill.trim())\n    .filter(Boolean);\n\n  const matchScore = jobSkillList.length\n    ? Math.min(\n        100,\n        Math.round((matchingSkills.length / jobSkillList.length) * 100)\n      )\n    : (matchingSkills.length \u003e 0 ? 50 : 0);\n\n  let matchLevel = \"Low\";\n\n  if (matchingSkills.length \u003e= 5) {\n    matchLevel = \"Strong\";\n  } else if (matchingSkills.length \u003e= 2) {\n    matchLevel = \"Moderate\";\n  }\n\n  return {\n    json: {\n      ...job,\n      matchingSkills,\n      matchScore,\n      matchLevel,\n      reviewStatus: \"Manual review required\"\n    }\n  };\n});\n"
+                                     },
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       2016,
+                                       0
+                                   ],
+                      "id":  "a37021cb-ec40-4647-b83a-2c7bb15a9ad8",
+                      "name":  "Resume Match Score"
+                  },
+                  {
+                      "parameters":  {
+                                         "sortFieldsUi":  {
+                                                              "sortField":  [
+                                                                                {
+                                                                                    "fieldName":  "matchScore",
+                                                                                    "order":  "descending"
+                                                                                }
+                                                                            ]
+                                                          },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.sort",
+                      "typeVersion":  1,
+                      "position":  [
+                                       2240,
+                                       0
+                                   ],
+                      "id":  "8f180454-9ad6-4a9f-be2f-2cc190b9a951",
+                      "name":  "Sort by Match Score"
+                  },
+                  {
+                      "parameters":  {
+                                         "dataTableId":  {
+                                                             "__rl":  true,
+                                                             "value":  "J58jOPhvDxWiMUhQ",
+                                                             "mode":  "list",
+                                                             "cachedResultName":  "Job_Application_Review_2027",
+                                                             "cachedResultUrl":  "/projects/6tuoYnxh5rQRrFrS/datatables/J58jOPhvDxWiMUhQ"
+                                                         },
+                                         "columns":  {
+                                                         "mappingMode":  "defineBelow",
+                                                         "value":  {
+                                                                       "jobId":  "=\t{{ $json.id }}",
+                                                                       "jobTitle":  "=\t{{ $json.title }}",
+                                                                       "company":  "=\t{{ $json.company }}",
+                                                                       "location":  "=\t{{ $json.city }}",
+                                                                       "jobType":  "={{ $json.type }}",
+                                                                       "salary":  "=\t{{ $json.salaryLakhsPerYear }}",
+                                                                       "skills":  "=\t{{ $json.skills }}",
+                                                                       "matchScore":  "=\t{{ $json.matchScore }}",
+                                                                       "matchLevel":  "=\t{{ $json.matchLevel }}",
+                                                                       "eligibilityStatus":  "={{ $json.eligibilityStatus }}",
+                                                                       "freshnessStatus":  "={{ $json.freshnessStatus }}",
+                                                                       "jobUrl":  "=\t{{ $json.url }}",
+                                                                       "reviewStatus":  "\tPending Review"
+                                                                   },
+                                                         "matchingColumns":  [
+
+                                                                             ],
+                                                         "schema":  [
+                                                                        {
+                                                                            "id":  "jobId",
+                                                                            "displayName":  "jobId",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "jobTitle",
+                                                                            "displayName":  "jobTitle",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "company",
+                                                                            "displayName":  "company",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "location",
+                                                                            "displayName":  "location",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "jobType",
+                                                                            "displayName":  "jobType",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "salary",
+                                                                            "displayName":  "salary",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "skills",
+                                                                            "displayName":  "skills",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "matchScore",
+                                                                            "displayName":  "matchScore",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "matchLevel",
+                                                                            "displayName":  "matchLevel",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "eligibilityStatus",
+                                                                            "displayName":  "eligibilityStatus",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "freshnessStatus",
+                                                                            "displayName":  "freshnessStatus",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "jobUrl",
+                                                                            "displayName":  "jobUrl",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "reviewStatus",
+                                                                            "displayName":  "reviewStatus",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        }
+                                                                    ],
+                                                         "attemptToConvertTypes":  false,
+                                                         "convertFieldsToString":  false
+                                                     },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.dataTable",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       2688,
+                                       0
+                                   ],
+                      "id":  "4ffc837e-ef12-45f7-b94a-e35b9720e6d7",
+                      "name":  "Insert row"
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "rowNotExists",
+                                         "dataTableId":  {
+                                                             "__rl":  true,
+                                                             "value":  "J58jOPhvDxWiMUhQ",
+                                                             "mode":  "list",
+                                                             "cachedResultName":  "Job_Application_Review_2027",
+                                                             "cachedResultUrl":  "/projects/6tuoYnxh5rQRrFrS/datatables/J58jOPhvDxWiMUhQ"
+                                                         },
+                                         "matchType":  "allConditions",
+                                         "filters":  {
+                                                         "conditions":  [
+                                                                            {
+                                                                                "keyName":  "jobId",
+                                                                                "keyValue":  "={{ String($json.id) }}"
+                                                                            }
+                                                                        ]
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.dataTable",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       2464,
+                                       0
+                                   ],
+                      "id":  "4c936b4b-36e7-4f05-9e66-41a2307fdac4",
+                      "name":  "If Row Does Not Exist",
+                      "alwaysOutputData":  false
+                  },
+                  {
+                      "parameters":  {
+                                         "sendTo":  "youyamuna.122@gmail.com",
+                                         "subject":  "={{ $json.emailSubject }}",
+                                         "message":  "={{ $json.emailHtml }}",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.gmail",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       3296,
+                                       0
+                                   ],
+                      "id":  "bad5975e-35ce-472b-b783-a421db323f4b",
+                      "name":  "Send a message",
+                      "webhookId":  "04b6de49-37df-4a57-aa8d-34b569b4bb39",
+                      "executeOnce":  false
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "\nconst jobs = $(\u0027If Row Does Not Exist\u0027).all().map(item =\u003e item.json);\n\nfunction escapeHtml(value) {\n  return String(value ?? \u0027Not specified\u0027)\n    .replace(/\u0026/g, \u0027\u0026amp;\u0027)\n    .replace(/\u003c/g, \u0027\u0026lt;\u0027)\n    .replace(/\u003e/g, \u0027\u0026gt;\u0027)\n    .replace(/\"/g, \u0027\u0026quot;\u0027);\n}\n\nif (jobs.length === 0) {\n  return [];\n}\n\nconst jobCards = jobs.map((job, index) =\u003e `\n  \u003cdiv style=\"border:1px solid #e2e8f0;border-radius:10px;padding:20px;margin:18px 0;\"\u003e\n    \u003cdiv style=\"font-size:12px;color:#64748b;\"\u003eOPPORTUNITY ${index + 1}\u003c/div\u003e\n    \u003ch2 style=\"color:#142b4a;font-size:19px;margin:10px 0;\"\u003e\n      ${escapeHtml(job.title)}\n    \u003c/h2\u003e\n    \u003cp style=\"color:#475569;margin:5px 0;\"\u003e\n      \u003cb\u003eCompany:\u003c/b\u003e ${escapeHtml(job.company)}\n    \u003c/p\u003e\n    \u003cp style=\"color:#475569;margin:5px 0;\"\u003e\n      \u003cb\u003eLocation:\u003c/b\u003e ${escapeHtml(job.city)}\n    \u003c/p\u003e\n    \u003cp style=\"color:#475569;margin:5px 0;\"\u003e\n      \u003cb\u003eJob Type:\u003c/b\u003e ${escapeHtml(job.type)}\n    \u003c/p\u003e\n    \u003cp style=\"color:#475569;margin:5px 0;\"\u003e\n      \u003cb\u003eSalary:\u003c/b\u003e ${escapeHtml(job.salaryLakhsPerYear)}\n    \u003c/p\u003e\n    \u003cp style=\"color:#2563eb;margin:12px 0 5px;\"\u003e\n      \u003cb\u003eResume Match:\u003c/b\u003e ${escapeHtml(job.matchScore)}% â€” ${escapeHtml(job.matchLevel)}\n    \u003c/p\u003e\n    \u003cp style=\"color:#475569;margin:5px 0;\"\u003e\n      \u003cb\u003eEligibility:\u003c/b\u003e ${escapeHtml(job.eligibilityStatus)}\n    \u003c/p\u003e\n    \u003cp style=\"color:#475569;margin:5px 0;\"\u003e\n      \u003cb\u003eFreshness:\u003c/b\u003e ${escapeHtml(job.freshnessStatus)}\n    \u003c/p\u003e\n    \u003cp style=\"color:#475569;margin:8px 0;\"\u003e\n      \u003cb\u003eSkills:\u003c/b\u003e ${escapeHtml(job.skills)}\n    \u003c/p\u003e\n    \u003ca href=\"${escapeHtml(job.url)}\"\n       style=\"display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:bold;margin-top:10px;\"\u003e\n      View Job \u0026amp; Apply\n    \u003c/a\u003e\n  \u003c/div\u003e\n`).join(\u0027\u0027);\n\nconst emailHtml = `\n\u003cdiv style=\"background:#f1f5f9;padding:25px 12px;font-family:Arial,sans-serif;\"\u003e\n  \u003cdiv style=\"max-width:620px;margin:auto;background:#ffffff;border-radius:12px;overflow:hidden;\"\u003e\n    \u003cdiv style=\"background:#142b4a;padding:28px;color:white;\"\u003e\n      \u003cdiv style=\"color:#93c5fd;font-size:12px;letter-spacing:2px;\"\u003eAI JOB HUNTING AGENT\u003c/div\u003e\n      \u003ch1 style=\"margin:12px 0;font-size:25px;\"\u003eYour Daily Job Digest\u003c/h1\u003e\n      \u003cp style=\"color:#cbd5e1;margin:0;\"\u003eNew opportunities discovered and screened by your automation.\u003c/p\u003e\n    \u003c/div\u003e\n    \u003cdiv style=\"padding:25px;\"\u003e\n      \u003ch2 style=\"color:#142b4a;\"\u003e${jobs.length} New Job Opportunities\u003c/h2\u003e\n      ${jobCards}\n      \u003cp style=\"font-size:12px;color:#64748b;text-align:center;margin-top:25px;\"\u003e\n        Please verify job availability and eligibility before applying.\n      \u003c/p\u003e\n    \u003c/div\u003e\n    \u003cdiv style=\"background:#142b4a;padding:20px;text-align:center;color:#cbd5e1;font-size:12px;\"\u003e\n      \u003cb style=\"color:white;\"\u003eAI Job Hunting Agent | 2027\u003c/b\u003e\u003cbr\u003e\u003cbr\u003e\n      Automated Job Discovery â€¢ Eligibility Screening â€¢ Resume Matching\n    \u003c/div\u003e\n  \u003c/div\u003e\n\u003c/div\u003e`;\n\nreturn [{\n  json: {\n    jobCount: jobs.length,\n    emailSubject: `Daily Job Digest - ${jobs.length} New Opportunities`,\n    emailHtml\n  }\n}];\n"
+                                     },
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       2912,
+                                       0
+                                   ],
+                      "id":  "9beaa0fe-ad38-4c4a-bc6d-a94227fdcca0",
+                      "name":  "Code in JavaScript"
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "update",
+                                         "tableId":  "jobs",
+                                         "filters":  {
+                                                         "conditions":  [
+                                                                            {
+                                                                                "keyName":  "id",
+                                                                                "condition":  "eq",
+                                                                                "keyValue":  "={{ $json.id }}"
+                                                                            }
+                                                                        ]
+                                                     },
+                                         "fieldsUi":  {
+                                                          "fieldValues":  [
+                                                                              {
+                                                                                  "fieldId":  "experienceLevel",
+                                                                                  "fieldValue":  "={{ $json.experienceLevel }}"
+                                                                              },
+                                                                              {
+                                                                                  "fieldId":  "fresherEligible",
+                                                                                  "fieldValue":  "={{ $json.fresherEligible }}"
+                                                                              },
+                                                                              {
+                                                                                  "fieldId":  "experienceRequired",
+                                                                                  "fieldValue":  "={{ $json.experienceRequired }}"
+                                                                              },
+                                                                              {
+                                                                                  "fieldId":  "jobCategory",
+                                                                                  "fieldValue":  "={{ $json.jobCategory }}"
+                                                                              }
+                                                                          ]
+                                                      }
+                                     },
+                      "type":  "n8n-nodes-base.supabase",
+                      "typeVersion":  1,
+                      "position":  [
+                                       2704,
+                                       272
+                                   ],
+                      "id":  "be767a70-8d61-43dc-87a3-53a126822fd2",
+                      "name":  "Update a row"
+                  }
+              ],
+    "pinData":  {
+
+                },
+    "connections":  {
+                        "Schedule Trigger":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "Python developer search working",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  },
+                                                                  {
+                                                                      "node":  "Cybersecurity search working",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  },
+                                                                  {
+                                                                      "node":  "software testing search working",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  },
+                                                                  {
+                                                                      "node":  "AI/ML search working",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  },
+                                                                  {
+                                                                      "node":  "Add internship search",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  },
+                                                                  {
+                                                                      "node":  "Software Development search",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "Split Out":  {
+                                          "main":  [
+                                                       [
+                                                           {
+                                                               "node":  "Remove Duplicate Jobs",
+                                                               "type":  "main",
+                                                               "index":  0
+                                                           }
+                                                       ]
+                                                   ]
+                                      },
+                        "Job Category node":  {
+                                                  "main":  [
+                                                               [
+                                                                   {
+                                                                       "node":  "freshness Code node",
+                                                                       "type":  "main",
+                                                                       "index":  0
+                                                                   }
+                                                               ]
+                                                           ]
+                                              },
+                        "freshness Code node":  {
+                                                    "main":  [
+                                                                 [
+                                                                     {
+                                                                         "node":  "eligibilityStatus",
+                                                                         "type":  "main",
+                                                                         "index":  0
+                                                                     }
+                                                                 ]
+                                                             ]
+                                                },
+                        "eligibilityStatus":  {
+                                                  "main":  [
+                                                               [
+                                                                   {
+                                                                       "node":  "freshness filter",
+                                                                       "type":  "main",
+                                                                       "index":  0
+                                                                   }
+                                                               ]
+                                                           ]
+                                              },
+                        "Python developer search working":  {
+                                                                "main":  [
+                                                                             [
+                                                                                 {
+                                                                                     "node":  "Merge",
+                                                                                     "type":  "main",
+                                                                                     "index":  0
+                                                                                 }
+                                                                             ]
+                                                                         ]
+                                                            },
+                        "Cybersecurity search working":  {
+                                                             "main":  [
+                                                                          [
+                                                                              {
+                                                                                  "node":  "Merge",
+                                                                                  "type":  "main",
+                                                                                  "index":  1
+                                                                              }
+                                                                          ]
+                                                                      ]
+                                                         },
+                        "Merge":  {
+                                      "main":  [
+                                                   [
+                                                       {
+                                                           "node":  "Merge1",
+                                                           "type":  "main",
+                                                           "index":  0
+                                                       }
+                                                   ]
+                                               ]
+                                  },
+                        "software testing search working":  {
+                                                                "main":  [
+                                                                             [
+                                                                                 {
+                                                                                     "node":  "Merge1",
+                                                                                     "type":  "main",
+                                                                                     "index":  1
+                                                                                 }
+                                                                             ]
+                                                                         ]
+                                                            },
+                        "Merge1":  {
+                                       "main":  [
+                                                    [
+                                                        {
+                                                            "node":  "Merge2",
+                                                            "type":  "main",
+                                                            "index":  0
+                                                        }
+                                                    ]
+                                                ]
+                                   },
+                        "AI/ML search working":  {
+                                                     "main":  [
+                                                                  [
+                                                                      {
+                                                                          "node":  "Merge2",
+                                                                          "type":  "main",
+                                                                          "index":  1
+                                                                      }
+                                                                  ]
+                                                              ]
+                                                 },
+                        "Merge2":  {
+                                       "main":  [
+                                                    [
+                                                        {
+                                                            "node":  "Merge3",
+                                                            "type":  "main",
+                                                            "index":  0
+                                                        }
+                                                    ]
+                                                ]
+                                   },
+                        "Add internship search":  {
+                                                      "main":  [
+                                                                   [
+                                                                       {
+                                                                           "node":  "Merge3",
+                                                                           "type":  "main",
+                                                                           "index":  1
+                                                                       }
+                                                                   ]
+                                                               ]
+                                                  },
+                        "Software Development search":  {
+                                                            "main":  [
+                                                                         [
+                                                                             {
+                                                                                 "node":  "Merge4",
+                                                                                 "type":  "main",
+                                                                                 "index":  1
+                                                                             }
+                                                                         ]
+                                                                     ]
+                                                        },
+                        "Merge3":  {
+                                       "main":  [
+                                                    [
+                                                        {
+                                                            "node":  "Merge4",
+                                                            "type":  "main",
+                                                            "index":  0
+                                                        }
+                                                    ]
+                                                ]
+                                   },
+                        "Merge4":  {
+                                       "main":  [
+                                                    [
+                                                        {
+                                                            "node":  "Split Out",
+                                                            "type":  "main",
+                                                            "index":  0
+                                                        }
+                                                    ]
+                                                ]
+                                   },
+                        "Fresher Eligibility":  {
+                                                    "main":  [
+                                                                 [
+                                                                     {
+                                                                         "node":  "Job Category node",
+                                                                         "type":  "main",
+                                                                         "index":  0
+                                                                     }
+                                                                 ]
+                                                             ]
+                                                },
+                        "Remove Duplicate Jobs":  {
+                                                      "main":  [
+                                                                   [
+                                                                       {
+                                                                           "node":  "Fresher Eligibility",
+                                                                           "type":  "main",
+                                                                           "index":  0
+                                                                       }
+                                                                   ]
+                                                               ]
+                                                  },
+                        "freshness filter":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "Non-Technical Filter",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "Non-Technical Filter":  {
+                                                     "main":  [
+                                                                  [
+                                                                      {
+                                                                          "node":  "Resume Match Score",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      }
+                                                                  ]
+                                                              ]
+                                                 },
+                        "Resume Match Score":  {
+                                                   "main":  [
+                                                                [
+                                                                    {
+                                                                        "node":  "Sort by Match Score",
+                                                                        "type":  "main",
+                                                                        "index":  0
+                                                                    }
+                                                                ]
+                                                            ]
+                                               },
+                        "Sort by Match Score":  {
+                                                    "main":  [
+                                                                 [
+                                                                     {
+                                                                         "node":  "If Row Does Not Exist",
+                                                                         "type":  "main",
+                                                                         "index":  0
+                                                                     }
+                                                                 ]
+                                                             ]
+                                                },
+                        "If Row Does Not Exist":  {
+                                                      "main":  [
+                                                                   [
+                                                                       {
+                                                                           "node":  "Insert row",
+                                                                           "type":  "main",
+                                                                           "index":  0
+                                                                       },
+                                                                       {
+                                                                           "node":  "Update a row",
+                                                                           "type":  "main",
+                                                                           "index":  0
+                                                                       }
+                                                                   ]
+                                                               ]
+                                                  },
+                        "Insert row":  {
+                                           "main":  [
+                                                        [
+                                                            {
+                                                                "node":  "Code in JavaScript",
+                                                                "type":  "main",
+                                                                "index":  0
+                                                            }
+                                                        ]
+                                                    ]
+                                       },
+                        "Code in JavaScript":  {
+                                                   "main":  [
+                                                                [
+                                                                    {
+                                                                        "node":  "Send a message",
+                                                                        "type":  "main",
+                                                                        "index":  0
+                                                                    }
+                                                                ]
+                                                            ]
+                                               }
+                    },
+    "active":  false,
+    "settings":  {
+                     "executionOrder":  "v1",
+                     "binaryMode":  "separate"
+                 },
+    "versionId":  "14cbaf06-3355-4fbf-999d-0d688889f771",
+    "meta":  {
+                 "templateCredsSetupCompleted":  true,
+                 "instanceId":  "2da8412737f2a43db3c4ece7655254b79e6448e7597289a695c5399649ed141e"
+             },
+    "nodeGroups":  [
+
+                   ],
+    "id":  "t4CynoLLZzUg8ImD",
+    "tags":  [
+
+             ]
+}
