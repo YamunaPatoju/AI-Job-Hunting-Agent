@@ -30,7 +30,5 @@
   "allowScripts": {
     "esbuild@0.25.12": true
   },
-  "overrides": {
-    "rollup": "npm:@rollup/wasm-node@4.71.1"
-  }
+  "overrides": {}
 }
